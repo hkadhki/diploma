@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-keycloak-sentinel
+  namespace: diploma
+spec:
+  replicas: 3  # Sentinel лучше запускать в нескольких экземплярах
+  selector:
+    matchLabels:
+      app: redis-keycloak-sentinel
+  template:
+    metadata:
+      labels:
+        app: redis-keycloak-sentinel
+    spec:
+      # Добавим DNS политику
+      dnsPolicy: ClusterFirst
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "2"
+      containers:
+        - name: sentinel
+          image: redis:7-alpine
+          command:
+            - "sh"
+            - "-c"
+          args:
+            - |
+              # Ждем разрешения DNS
+              echo "Waiting for DNS resolution..."
+              until nslookup redis-keycloak-master 2>/dev/null | grep -q "Address"; do
+                echo "DNS not ready, waiting..."
+                sleep 2
+              done
+              
+              # Запускаем sentinel
+              echo "Starting Redis Sentinel..."
+              exec redis-sentinel /config/sentinel.conf
+          ports:
+            - containerPort: 26379
+              name: sentinel
+          volumeMounts:
+            - name: config
+              mountPath: /config
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-keycloak-secret
+                  key: redis-password
+      volumes:
+        - name: config
+          configMap:
+            name: redis-keycloak-config-sentinel
+            items:
+              - key: sentinel.conf
+                path: sentinel.conf

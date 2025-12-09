@@ -1,0 +1,31 @@
+tempo:
+  ingestion:
+    traces:
+      otlp:
+        grpc:
+          enabled: true
+        http:
+          enabled: true
+
+  persistence:
+    enabled: false  # Отключить для тестирования
+    # size: 50Gi
+    # storageClassName: fast-ssd
+
+  replicas: 1
+
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: 200m
+
+queryFrontend:
+  enabled: true
+
+gateway:
+  enabled: true
+  service:
+    type: ClusterIP

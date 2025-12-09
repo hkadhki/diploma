@@ -1,0 +1,22 @@
+# Добавляем репозитории
+
+helm repo add grafana https://grafana.github.io/helm-charts
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+
+k apply -f namespace_observability.yml
+
+helm upgrade --install prometheus prometheus-community/kube-prometheus-stack --namespace observability --values prometheus-values.yaml --version 48.3.1
+
+helm upgrade --install loki grafana/loki-stack   --namespace observability   --values loki-values.yaml   --version 2.9.10
+
+helm upgrade --install tempo grafana/tempo --namespace observability --values tempo-values.yaml --version 1.7.1
+
+helm upgrade --install grafana grafana/grafana --namespace observability --values grafana-values.yaml --set admin.password="admin"
+
+
+helm upgrade --install grafana-agent grafana/grafana-agent   --namespace observability   --values alloy-values.yaml
+
+
+chmod +x install-alloy.sh
+./install-alloy.sh

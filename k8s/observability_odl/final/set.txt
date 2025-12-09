@@ -1,0 +1,18 @@
+kubectl create namespace observability
+
+helm install prometheus prometheus-community/kube-prometheus-stack  -n observability   -f prometheus-values.yaml
+
+helm install loki grafana/loki -f loki-values.yaml -n observability
+
+helm install tempo grafana/tempo -f tempo-values.yaml -n observability
+
+kubectl apply -f alloy-config.yaml -f alloy-deployment.yaml
+
+kubectl apply -f all-datasources-complete.yaml
+
+helm install grafana grafana/grafana -f grafana-values.yaml -n observability
+
+
+
+kubectl port-forward svc/prometheus-grafana 3000:80 -n observability
+

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-keycloak-sentinel
+  namespace: diploma
+spec:
+  ports:
+    - port: 26379
+      targetPort: 26379
+      name: sentinel-keycloak
+  selector:
+    app: redis-keycloak-sentinel

@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-keycloak-replicas
+  namespace: diploma
+spec:
+  serviceName: redis-keycloak-replicas
+  replicas: 2
+  selector:
+    matchLabels:
+      app: redis-keycloak
+      role: replica
+  template:
+    metadata:
+      labels:
+        app: redis-keycloak
+        role: replica
+        component: redis-keycloak
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9121"
+    spec:
+      containers:
+        - name: redis-keycloak
+          image: redis:7
+          args: ["redis-server", "/config/redis.conf"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-keycloak-secret
+                  key: redis-password
+          ports:
+            - containerPort: 6379
+              name: redis-keycloak
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["sh","-c","redis-cli -a $REDIS_PASSWORD PING | grep -q PONG"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+
+        - name: redis-keycloak-exporter
+          image: oliver006/redis_exporter:v1.45.0
+          args:
+            - --redis.addr=localhost:6379
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-keycloak-secret
+                  key: redis-password
+          ports:
+            - containerPort: 9121
+              name: metrics
+
+      volumes:
+        - name: config
+          configMap:
+            name: redis-keycloak-config-replica
+            items:
+              - key: redis-keycloak.conf
+                path: redis.conf
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

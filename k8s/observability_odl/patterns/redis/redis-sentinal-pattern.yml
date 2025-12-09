@@ -1,0 +1,122 @@
+# redis-sentinel-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis-sentinel
+  namespace: default
+  labels:
+    app: redis
+    role: sentinel
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: redis
+      role: sentinel
+  template:
+    metadata:
+      labels:
+        app: redis
+        role: sentinel
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9355"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: sentinel
+          image: redis:7-alpine
+          command: ["redis-sentinel"]
+          args: ["/etc/redis/sentinel.conf"]
+          ports:
+            - containerPort: 26379
+              name: sentinel
+          volumeMounts:
+            - name: sentinel-config
+              mountPath: /etc/redis/
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "100m"
+
+        # Sentinel exporter для метрик
+        - name: sentinel-exporter
+          image: oliver006/redis_exporter:latest
+          ports:
+            - containerPort: 9355
+              name: metrics
+          env:
+            - name: REDIS_EXPORTER_CHECK_SINGLE_KEYS
+              value: ""
+            - name: REDIS_EXPORTER_CHECK_KEYS
+              value: ""
+            - name: REDIS_ADDR
+              value: "redis://localhost:26379"
+          command:
+            - "/redis_exporter"
+            - "--redis.addr=$(REDIS_ADDR)"
+            - "--web.listen-address=:9355"
+            - "--is-sentinel"
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "128Mi"
+              cpu: "100m"
+
+      volumes:
+        - name: sentinel-config
+          configMap:
+            name: redis-sentinel-config
+
+---
+
+# redis-sentinel-config.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-sentinel-config
+  namespace: default
+data:
+  sentinel.conf: |
+    port 26379
+    sentinel monitor mymaster redis-master.default.svc.cluster.local 6379 2
+    sentinel down-after-milliseconds mymaster 5000
+    sentinel failover-timeout mymaster 60000
+    sentinel parallel-syncs mymaster 1
+    bind 0.0.0.0
+    protected-mode no
+    
+
+---
+
+# redis-sentinel-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-sentinel
+  namespace: default
+  labels:
+    app: redis
+    role: sentinel
+  annotations:
+    redis_sentinel_exporter: "true"
+    redis_sentinel_exporter_port: "9355"
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9355"
+    prometheus.io/path: "/metrics"
+spec:
+  selector:
+    app: redis
+    role: sentinel
+  ports:
+    - name: sentinel
+      port: 26379
+      targetPort: 26379
+    - name: metrics
+      port: 9355
+      targetPort: 9355

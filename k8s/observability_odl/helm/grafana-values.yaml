@@ -1,0 +1,71 @@
+grafana:
+  adminPassword: "admin123"
+
+  service:
+    type: LoadBalancer
+
+  ingress:
+    enabled: false
+
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 100m
+    limits:
+      memory: 512Mi
+      cpu: 200m
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          url: http://prometheus-kube-prometheus-prometheus.observability.svc.cluster.local:9090
+          access: proxy
+          isDefault: true
+          editable: true
+
+        - name: Loki
+          type: loki
+          url: http://loki.observability.svc.cluster.local:3100
+          access: proxy
+          editable: true
+
+        - name: Tempo
+          type: tempo
+          url: http://tempo.observability.svc.cluster.local:3100
+          access: proxy
+          editable: true
+          jsonData:
+            httpMethod: GET
+            serviceMap:
+              datasourceUid: Prometheus
+
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: 'default'
+          orgId: 1
+          folder: ''
+          type: file
+          disableDeletion: false
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/default
+
+  dashboards:
+    default:
+      kubernetes-cluster:
+        gnetId: 315
+        revision: 1
+        datasource: Prometheus
+      kubernetes-pods:
+        gnetId: 315
+        revision: 1
+        datasource: Prometheus
+      kubernetes-apiserver:
+        gnetId: 12006
+        revision: 1
+        datasource: Prometheus

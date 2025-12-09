@@ -1,0 +1,18 @@
+Запуск кластера
+minikube start
+minikube stop
+minikube delete
+minikube cache delete all
+minikube start --driver=hyperv
+
+
+minikube addons enable ingress
+
+Set-Alias -Name k -Value kubectl
+
+
+minikube image load obs:1
+
+
+helm upgrade grafana grafana/grafana   --namespace observability   --values grafana-values.yaml
+helm upgrade tempo grafana/tempo   --namespace observability   --values tempo-values.yaml

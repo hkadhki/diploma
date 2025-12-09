@@ -1,0 +1,51 @@
+{
+  "id": "gateway",
+  "realm": "gateway",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      {"name": "USER"},
+      {"name": "ADMIN"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "spring-gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gateway-client-secret",
+      "redirectUris": [
+        "http://keycloak:8081/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8081"
+      ],
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "defaultRoles": ["USER"]
+    }
+  ],
+  "users": [
+    {
+      "username": "gateway-user",
+      "enabled": true,
+      "email": "gateway.user@example.com",
+      "firstName": "Gateway",
+      "lastName": "User",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "GatewayPass123!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["USER"],
+      "clientRoles": {
+        "spring-gateway": ["USER"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: diploma-ingress
+  namespace: diploma
+#  annotations:
+#    nginx.ingress.kubernetes.io/rewrite-target: / возможно надо будет добавить
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: diploma
+      http:
+        paths:
+          - backend:
+              service:
+                name: test-service
+                port:
+                  number: 8080
+            pathType: Prefix
+            path: /

@@ -1,0 +1,129 @@
+# spring-boot-deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spring-boot-app
+  namespace: default
+  labels:
+    app: spring-boot-app
+    version: "1.0.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spring-boot-app
+  template:
+    metadata:
+      labels:
+        app: spring-boot-app
+        version: "1.0.0"
+      annotations:
+        # Для стандартного обнаружения через kubernetes-pods job
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/actuator/prometheus"
+        # Для специального spring-boot job
+        spring_metrics: "true"
+        spring_metrics_port: "8080"
+        spring_metrics_path: "/actuator/prometheus"
+        # Для логов
+        grafana.io/logs: "true"
+    spec:
+      containers:
+        - name: spring-boot-app
+          image: my-company/spring-boot-app:1.0.0
+          env:
+            - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+              value: "health,info,metrics,prometheus"
+            - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+              value: "always"
+            - name: MANAGEMENT_METRICS_EXPORT_PROMETHEUS_ENABLED
+              value: "true"
+            - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK
+              value: "INFO"
+            - name: LOGGING_LEVEL_COM_MYCOMPANY
+              value: "DEBUG"
+            - name: JAVA_OPTS
+              value: "
+            -javaagent:/app/opentelemetry-agent.jar
+            -Dotel.exporter.otlp.endpoint=http://alloy.observability:4318
+            -Dotel.service.name=spring-boot-app
+            -Dotel.metrics.exporter=none
+            -Dotel.traces.exporter=otlp
+          "
+          ports:
+            - containerPort: 8080
+              name: http
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            timeoutSeconds: 3
+          startupProbe:
+            httpGet:
+              path: /actuator/health/startup
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "200m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          volumeMounts:
+            - name: opentelemetry-agent
+              mountPath: /app
+
+      volumes:
+        - name: opentelemetry-agent
+          emptyDir: {}
+
+      initContainers:
+        - name: download-opentelemetry-agent
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              curl -L -o /app/opentelemetry-agent.jar \
+              https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
+          volumeMounts:
+            - name: opentelemetry-agent
+              mountPath: /app
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: spring-boot-app
+  namespace: default
+  labels:
+    app: spring-boot-app
+    version: "1.0.0"
+  annotations:
+    spring_metrics: "true"
+    spring_metrics_port: "8080"
+    spring_metrics_path: "/actuator/prometheus"
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/actuator/prometheus"
+spec:
+  selector:
+    app: spring-boot-app
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

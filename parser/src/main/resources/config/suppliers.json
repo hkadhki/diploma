@@ -1,0 +1,128 @@
+[
+  {
+    "name": "MedMart",
+    "urlCatalog": "https://medmart.pro/catalog/rashodnye-materialy",
+    "catalog": "div.catalog__item a.catalog__elem",
+    "urlCard": "div.product a.product__name",
+    "cardMainBlock": "div.block",
+    "page": "a.pagination__item.pagination__item_last",
+    "price": {
+      "mark": "span.price span[itemprop=price]",
+      "typeOfSearch": "HTTP"
+    },
+    "stock": {
+      "mark": "div.product_card__block__old_new_price span.product_card__block__new_price_product fonts__middle_title",
+      "typeOfSearch": "HTTP"
+    },
+    "article": {
+      "mark": "Артикул: ([^']+)<",
+      "typeOfSearch": "SCRIPT"
+    },
+    "articleSite": {
+      "mark": "Код: ([^']+)<",
+      "typeOfSearch": "SCRIPT"
+    },
+    "brand": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+    },
+    "cardName": {
+      "mark": "h1.product-page__title",
+      "typeOfSearch": "HTTP"
+    },
+    "description": {
+      "mark": "div.product-popup__shortdescription.open p",
+      "typeOfSearch": "HTTP"
+    },
+    "availability": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+
+    }
+  },
+  {
+    "name": "Alliance",
+    "urlCatalog": "https://alliancesales.ru/catalog/",
+    "catalog": "div.section_item a.dark_link",
+    "urlCard": "div.catalog_item_wrapp a.dark_link",
+    "cardMainBlock": "div.ajax_load",
+    "page": "a.flex-next",
+    "price": {
+      "mark": "'VALUE_VAT':'([^']+)'",
+      "typeOfSearch": "SCRIPT"
+    },
+    "stock": {
+      "mark": "'MEASURE':'([^']+)'",
+      "typeOfSearch": "SCRIPT"
+    },
+    "article": {
+      "mark": "'NAME':'Артикул','VALUE':'([^']+)'",
+      "typeOfSearch": "SCRIPT"
+    },
+    "articleSite": {
+      "mark": "div.article span.value",
+      "typeOfSearch": "HTTP"
+    },
+    "brand": {
+      "mark": "[itemprop=name]:contains(Бренд)",
+      "typeOfSearch": "TABLE",
+      "countParent": 3,
+      "markParent": "[itemprop=value]"
+    },
+    "cardName": {
+      "mark": "div.page-top-main h1[id=pagetitle]",
+      "typeOfSearch": "HTTP"
+    },
+    "description": {
+      "mark": "div.detail_text",
+      "typeOfSearch": "HTTP"
+    },
+    "availability": {
+      "mark": "div.detail_text",
+      "typeOfSearch": "AVAILABILITY",
+      "trueValue": "Есть в наличии"
+    }
+  },
+  {
+    "name": "Мед техника №7",
+    "urlCatalog": " ",
+    "urlFullCatalog": "https://www.medkv.ru/rashodnie-materialy-medtehnika.html",
+    "catalog": "div.catalog__item a.catalog__elem",
+    "urlCard": "a.product-title",
+    "cardMainBlock": "div.ty-pagination-container",
+    "page": "div.ty-pagination__bottom a.ty-pagination__item.ty-pagination__btn.ty-pagination__next",
+    "price": {
+      "mark": "\"price\": \"([^\"]+)",
+      "typeOfSearch": "SCRIPT"
+    },
+    "stock": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+    },
+    "article": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+    },
+    "articleSite": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+    },
+    "brand": {
+      "mark": "\"brand\": \"([^\"]+)",
+      "typeOfSearch": "SCRIPT"
+    },
+    "cardName": {
+      "mark": "div.ut2-pb__title h1",
+      "typeOfSearch": "HTTP"
+    },
+    "description": {
+      "mark": "div.ty-wysiwyg-content p.text-justify",
+      "typeOfSearch": "HTTP"
+    },
+    "availability": {
+      "mark": "div.ty-control-group span.ty-qty-in-stock",
+      "typeOfSearch": "AVAILABILITY",
+      "trueValue": "В наличии"
+    }
+  }
+]

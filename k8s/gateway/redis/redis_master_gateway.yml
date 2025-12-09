@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-keycloak-master
+  namespace: diploma
+spec:
+  serviceName: redis-keycloak-master
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-keycloak
+      role: master
+  template:
+    metadata:
+      labels:
+        app: redis-keycloak
+        role: master
+        component: redis-keycloak
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9121"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: redis-keycloak
+          image: redis:7
+          args: ["redis-server", "/config/redis.conf"]
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-keycloak-secret
+                  key: redis-password
+          ports:
+            - containerPort: 6379
+              name: redis-keycloak
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            tcpSocket:
+              port: 6379
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - |
+                  redis-cli -a "$REDIS_PASSWORD" ping || exit 1
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+
+        - name: redis-keycloak-exporter
+          image: oliver006/redis_exporter:v1.45.0
+          args:
+            - --redis.addr=localhost:6379
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: redis-keycloak-secret
+                  key: redis-password
+          ports:
+            - containerPort: 9121
+              name: metrics
+
+      volumes:
+        - name: config
+          configMap:
+            name: redis-keycloak-config-master
+            items:
+              - key: redis-keycloak.conf
+                path: redis.conf
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 5Gi

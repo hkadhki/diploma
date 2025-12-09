@@ -1,0 +1,19 @@
+Set-Alias -Name k -Value kubectl
+
+k apply -f observability-namespace.yml
+
+helm install prometheus prometheus-community/kube-prometheus-stack  -n observability   -f prometheus-values.yml
+
+helm install loki grafana/loki-stack --version 2.9.10 -n observability -f loki-values.yaml
+
+helm upgrade --install loki grafana/loki   --namespace observability   --values loki-values.yaml
+
+helm install tempo grafana/tempo --namespace=observability --values tempo-values.yaml
+
+helm upgrade --install grafana grafana/grafana --namespace observability --values grafana-values.yml
+
+kubectl apply -f alloy-service.yml
+
+helm install alloy grafana/alloy --namespace=observability --values alloy-values.yml
+
+kubectl port-forward -n observability svc/grafana 3000:80

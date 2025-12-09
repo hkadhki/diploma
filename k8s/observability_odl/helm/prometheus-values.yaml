@@ -1,0 +1,43 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+alertmanager:
+  enabled: false # Включить Alertmanager
+
+
+prometheus:
+  ingress:
+    enabled: false
+
+  service:
+    type: ClusterIP           # Тип сервиса
+    port: 9090               # Порт Prometheus
+    # type: NodePort         # Альтернатива для локального доступа
+    # nodePort: 30900       # Порт на ноде
+
+  prometheusSpec:
+    retention: 7d  # Хранить данные 7 дней
+    retentionSize: 10GB   # Максимальный размер данных
+    resources:
+      requests:
+        memory: 512Mi
+        cpu: 300m
+      limits:
+        memory: 1Gi
+        cpu: 500m
+
+
+## Node Exporter - сбор метрик с узлов Kubernetes
+nodeExporter:
+  enabled: true
+
+
+## Kube State Metrics - метрики состояния Kubernetes объектов
+kubeStateMetrics:
+  enabled: true
+
+
+## Pushgateway - для push-метрик от jobs
+pushgateway:
+  enabled: false

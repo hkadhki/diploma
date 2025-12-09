@@ -1,0 +1,43 @@
+[
+  {
+    "name": "StomMarket",
+    "urlCatalog": "https://stommarket.ru/catalog/",
+    "catalog": "div.item_block a[href]",
+    "urlCard": "div.product a.product__name",
+    "cardMainBlock": "div.block",
+    "page": "a.pagination__item.pagination__item_last",
+    "price": {
+      "mark": "span.price span[itemprop=price]",
+      "typeOfSearch": "HTTP"
+    },
+    "stock": {
+      "mark": "div.product_card__block__old_new_price span.product_card__block__new_price_product fonts__middle_title",
+      "typeOfSearch": "HTTP"
+    },
+    "article": {
+      "mark": "Артикул: ([^<]+)",
+      "typeOfSearch": "SCRIPT"
+    },
+    "articleSite": {
+      "mark": "Код: ([^<]+)",
+      "typeOfSearch": "SCRIPT"
+    },
+    "brand": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+    },
+    "cardName": {
+      "mark": "h1.product-page__title",
+      "typeOfSearch": "HTTP"
+    },
+    "description": {
+      "mark": "div.product-popup__shortdescription.open p",
+      "typeOfSearch": "HTTP"
+    },
+    "availability": {
+      "mark": "xxx",
+      "typeOfSearch": "HTTP"
+
+    }
+  }
+]

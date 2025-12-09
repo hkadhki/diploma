@@ -1,0 +1,19 @@
+
+prometheus:
+  prometheusSpec:
+    enableRemoteWriteReceiver: true
+    externalUrl: http://prometheus-kube-prometheus-prometheus.observability:9090
+
+  server:
+    persistentVolume:
+      enabled: true
+      size: 4Gi
+
+alertmanager:
+  enabled: true
+
+nodeExporter:
+  enabled: true
+
+kubeStateMetrics:
+  enabled: true

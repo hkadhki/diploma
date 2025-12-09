@@ -1,0 +1,5 @@
+helm repo add grafana https://grafana.github.io/helm-charts
+
+helm install loki grafana/loki --namespace=monitoring --values values-loki.yaml
+
+install tempo grafana/tempo --namespace=monitoring --values values-tempo.yaml

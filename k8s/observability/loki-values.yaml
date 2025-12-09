@@ -1,0 +1,224 @@
+# loki-values.yaml
+loki:
+  # Базовая конфигурация
+  auth_enabled: false
+
+  # Конфигурация хранилища
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClassName: standard
+
+  # Конфигурация common
+  commonConfig:
+    replication_factor: 1
+    ring:
+      kvstore:
+        store: inmemory
+
+  # Конфигурация схемы
+  schemaConfig:
+    configs:
+      - from: "2020-10-24"
+        store: boltdb-shipper
+        object_store: filesystem
+        schema: v11
+        index:
+          prefix: index_
+          period: 24h
+
+  # Конфигурация storage
+  storage:
+    type: 'filesystem'
+
+  # Конфигурация ingester
+  ingester:
+    chunk_idle_period: 1h
+    chunk_target_size: 1048576
+    chunk_retain_period: 30s
+    max_chunk_age: 1h
+    lifecycler:
+      ring:
+        kvstore:
+          store: inmemory
+        replication_factor: 1
+
+  # Конфигурация limits
+  limits_config:
+    # Отключаем проверку старых семплов
+    reject_old_samples: false
+    reject_old_samples_max_age: 168h
+
+    # Лимиты ingestion
+    ingestion_rate_mb: 100
+    ingestion_burst_size_mb: 150
+
+    # Лимиты потоков
+    max_global_streams_per_user: 10000
+    max_line_size: 256000
+
+    # Лимиты запросов
+    query_timeout: 60s
+    cardinality_limit: 100000
+
+    # Retention
+    retention_period: 720h
+    retention_streams:
+      - period: 168h
+        priority: 1
+        selector: '{app=".*"}'
+
+  # Конфигурация compactor
+  compactor:
+    working_directory: /loki/boltdb-shipper-compactor
+    shared_store: filesystem
+    retention_enabled: true
+
+  # Конфигурация table manager
+  table_manager:
+    retention_deletes_enabled: true
+    retention_period: 720h
+
+  # Конфигурация chunk store
+  chunk_store_config:
+    max_look_back_period: 0s
+
+  # Ресурсы
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "200m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+  # Настройки безопасности
+  securityContext:
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+
+  # Готовность и живость
+  readinessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 45
+    timeoutSeconds: 1
+    periodSeconds: 10
+    failureThreshold: 3
+
+  livenessProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    initialDelaySeconds: 45
+    timeoutSeconds: 1
+    periodSeconds: 10
+    failureThreshold: 3
+
+# Single Binary режим (рекомендуется для разработки)
+singleBinary:
+  enabled: true
+  replicas: 1
+
+# Отключаем gateway (не нужен для single binary)
+gateway:
+  enabled: false
+
+# Отключаем Promtail (используем Alloy)
+promtail:
+  enabled: false
+
+# Конфигурация Service
+service:
+  type: ClusterIP
+  port: 3100
+  targetPort: 3100
+
+# Конфигурация ServiceMonitor для Prometheus
+serviceMonitor:
+  enabled: true
+  interval: 30s
+  scrapeTimeout: 10s
+  relabelings: []
+  metricRelabelings: []
+
+# Конфигурация ingress (опционально)
+ingress:
+  enabled: false
+
+# Конфигурация сетевой политики
+networkPolicy:
+  enabled: false
+
+# Конфигурация Pod
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "3100"
+  prometheus.io/path: "/metrics"
+
+# Конфигурация окружения
+env:
+  - name: JAEGER_AGENT_HOST
+    value: ""
+  - name: JAEGER_ENDPOINT
+    value: ""
+  - name: JAEGER_SAMPLER_TYPE
+    value: const
+  - name: JAEGER_SAMPLER_PARAM
+    value: "1"
+
+# Конфигурация толераций для размещения на всех узлах
+tolerations:
+  - effect: NoSchedule
+    operator: Exists
+  - effect: NoExecute
+    operator: Exists
+
+# Конфигурация anti-affinity
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - loki
+          topologyKey: kubernetes.io/hostname
+
+# Конфигурация volumes
+extraVolumes:
+  - name: temp
+    emptyDir: {}
+
+extraVolumeMounts:
+  - name: temp
+    mountPath: /tmp
+
+# Конфигурация аргументов
+extraArgs:
+  - -config.expand-env=true
+
+# Конфигурация security context для пода
+podSecurityContext:
+  fsGroup: 10001
+  runAsUser: 10001
+  runAsGroup: 10001
+
+# Конфигурация service account
+serviceAccount:
+  create: true
+  annotations: {}
+
+# Конфигурация rbac
+rbac:
+  create: true
+  pspEnabled: false
+
+# Конфигурация тестов
+test:
+  enabled: false

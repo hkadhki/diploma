@@ -1,0 +1,118 @@
+server:
+  port: 8081
+
+eureka:
+  client:
+    registerWithEureka: true
+    fetchRegistry: true
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka
+    healthcheck:
+      enabled: true
+    eureka-server-connect-timeout-seconds: 30
+    eureka-server-read-timeout-seconds: 30
+  instance:
+    hostname: localhost
+    preferIpAddress: false
+
+
+spring:
+  application:
+    name: gateway-service
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8080/realms/gateway
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: oauth-client
+            client-secret: QRzQFB8ytiPm415rxS9IulgRFDjPp8zn
+            authorization-grant-type: authorization_code
+            scope:
+              - openid
+              - email
+              - profile
+              - roles
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      routes:
+        - id: user-service-profile
+          uri: lb://user-service
+          predicates:
+            - Path=/api/profile/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: test-service-profile
+          uri: lb://test-service
+          predicates:
+            - Path=/api/profile/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: user-service-test
+          uri: lb://user-service
+          predicates:
+            - Path=/test
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: user-service-history
+          uri: lb://user-service
+          predicates:
+            - Path=/api/history/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: suppliers-service-feedback
+          uri: lb://suppliers-service
+          predicates:
+            - Path=/api/feedback/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: suppliers-service
+          uri: lb://suppliers-service
+          predicates:
+            - Path=/api/supplier/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+        - id: search-service
+          uri: lb://search-service
+          predicates:
+            - Path=/api/search/**
+          filters:
+            - name: TokenRelay
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: redis
+  session:
+    redis:
+      flush-mode: immediate
+      namespace: spring:session
+      save-mode: on_set_attribute
+
